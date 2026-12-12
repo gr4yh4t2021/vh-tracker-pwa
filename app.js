@@ -1,4 +1,4 @@
-const CLIENT_ID = "YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com";
+const CLIENT_ID = "242447119913-95a13bkspa607s0i9qm336makj8ghgbk.apps.googleusercontent.com";
 const FILE_ID = "16JAwwRFNF20fJ8OEclwjDpus9ld6X3Cy";
 const SCOPES = "https://www.googleapis.com/auth/drive.file";
 
