@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Vehicle Maintenance Tracker</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8; --ok: #22c55e; --warn: #f59e0b; --due: #ef4444; --border: #334155; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; max-width: 960px; margin-inline: auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 16px; }
+    h1 { font-size: 1.25rem; margin: 0; }
+    button, select, input { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 8px 12px; border-radius: 6px; font-size: 0.95rem; }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--accent); color: #0f172a; border: none; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-bottom: 12px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; }
+    .badge.due { background: rgba(239,68,68,0.2); color: var(--due); }
+    .badge.soon { background: rgba(245,158,11,0.2); color: var(--warn); }
+    .badge.ok { background: rgba(34,197,94,0.2); color: var(--ok); }
+    .badge.none { background: rgba(148,163,184,0.2); color: var(--muted); }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    dialog { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 20px; width: min(440px, 92vw); }
+    dialog::backdrop { background: rgba(0,0,0,0.65); }
+    form { display: grid; gap: 12px; }
+    label { display: grid; gap: 4px; font-size: 0.9rem; }
+    #status { font-size: 0.85rem; color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Vehicle Maintenance Tracker</h1>
+      <div id="status">Sign in with Google to load Drive data</div>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button id="btnSignin" class="primary">Sign in with Google</button>
+      <button id="btnReload" disabled>Reload</button>
+    </div>
+  </header>
+
+  <div id="app" style="display:none;">
+    <div class="toolbar">
+      <select id="vehicleSelect"></select>
+      <label style="display:flex; align-items:center; gap:6px;">
+        Odometer:
+        <input id="odometerInput" type="number" style="width:120px;" />
+      </label>
+      <button id="btnUpdateOdo">Update Odometer</button>
+      <select id="filterSelect">
+        <option value="all">All Items</option>
+        <option value="due">Overdue & Due Soon</option>
+        <option value="logged">Has History</option>
+      </select>
+    </div>
+
+    <div id="vehicleInfo" class="card muted"></div>
+    <div id="itemsList"></div>
+  </div>
+
+  <dialog id="logDialog">
+    <form id="logForm" method="dialog">
+      <h3 id="logTitle" style="margin:0;">Log Service</h3>
+      <input type="hidden" id="logItemId" />
+      <label>Date <input type="date" id="logDate" required /></label>
+      <label>Mileage <input type="number" id="logMileage" required /></label>
+      <label>Notes <input type="text" id="logNotes" placeholder="Optional notes" /></label>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:8px;">
+        <button type="button" id="btnCancelLog">Cancel</button>
+        <button type="submit" class="primary">Save to Drive</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="./app.js"></script>
+</body>
+</html>
