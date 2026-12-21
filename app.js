@@ -1,7 +1,8 @@
 const CLIENT_ID = "242447119913-95a13bkspa607s0i9qm336makj8ghgbk.apps.googleusercontent.com";
-const FILE_ID = "16JAwwRFNF20fJ8OEclwjDpus9ld6X3Cy";
 const SCOPES = "https://www.googleapis.com/auth/drive.file";
+const DB_FILENAME = "vehicle_maintenance.json";
 
+let fileId = localStorage.getItem("vh_tracker_file_id") || null;
 let accessToken = null;
 let tokenClient = null;
 let db = null;
@@ -35,29 +36,92 @@ document.getElementById("btnSignin").onclick = () => {
 
 document.getElementById("btnReload").onclick = () => loadFromDrive();
 
-async function loadFromDrive() {
-  setStatus("Loading vehicle_maintenance.json from Google Drive...");
-  const res = await fetch(`https://www.googleapis.com/drive/v3/files/${FILE_ID}?alt=media`, {
+async function ensureAppOwnedFile() {
+  if (fileId) return fileId;
+
+  // Search only files this app is allowed to see (created by this app)
+  const q = encodeURIComponent(`name = '${DB_FILENAME}' and trashed = false`);
+  const searchRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`, {
     headers: { Authorization: `Bearer ${accessToken}` }
   });
-  if (!res.ok) {
-    setStatus(`Drive read failed (${res.status}). Ensure file is shared/opened with this app.`);
-    return;
+  if (searchRes.ok) {
+    const data = await searchRes.json();
+    if (data.files && data.files.length > 0) {
+      fileId = data.files[0].id;
+      localStorage.setItem("vh_tracker_file_id", fileId);
+      return fileId;
+    }
   }
-  db = await res.json();
-  if (!currentVehicleId && db.vehicles.length) {
-    currentVehicleId = db.vehicles[0].id;
+
+  // None found -> create a new file owned by this app
+  setStatus("Creating vehicle_maintenance.json in Google Drive...");
+  const starterData = {
+    generated_at: new Date().toISOString().slice(0, 10),
+    vehicles: [],
+    items: [],
+    events: []
+  };
+  const boundary = "vh_tracker_boundary";
+  const body =
+    `--${boundary}\r\n` +
+    `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+    JSON.stringify({ name: DB_FILENAME, mimeType: "application/json" }) + `\r\n` +
+    `--${boundary}\r\n` +
+    `Content-Type: application/json\r\n\r\n` +
+    JSON.stringify(starterData, null, 2) + `\r\n` +
+    `--${boundary}--`;
+
+  const createRes = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": `multipart/related; boundary=${boundary}`
+    },
+    body
+  });
+  if (!createRes.ok) {
+    throw new Error(`Could not create Drive file (${createRes.status})`);
   }
-  document.getElementById("app").style.display = "block";
-  populateVehicles();
-  render();
-  setStatus(`Synced (${db.events.length} events)`);
+  const created = await createRes.json();
+  fileId = created.id;
+  localStorage.setItem("vh_tracker_file_id", fileId);
+  return fileId;
+}
+
+async function loadFromDrive() {
+  try {
+    setStatus("Loading vehicle_maintenance.json from Google Drive...");
+    const id = await ensureAppOwnedFile();
+    const res = await fetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`, {
+      headers: { Authorization: `Bearer ${accessToken}` }
+    });
+    if (res.status === 404) {
+      // Cached fileId was deleted or inaccessible; clear and retry once
+      localStorage.removeItem("vh_tracker_file_id");
+      fileId = null;
+      return loadFromDrive();
+    }
+    if (!res.ok) {
+      setStatus(`Drive read failed (${res.status}).`);
+      return;
+    }
+    db = await res.json();
+    if (!currentVehicleId && db.vehicles.length) {
+      currentVehicleId = db.vehicles[0].id;
+    }
+    document.getElementById("app").style.display = "block";
+    populateVehicles();
+    render();
+    setStatus(`Synced (${db.events.length} events)`);
+  } catch (err) {
+    setStatus(err.message);
+  }
 }
 
 async function saveToDrive() {
   setStatus("Saving changes to Google Drive...");
   db.generated_at = new Date().toISOString().slice(0, 10);
-  const res = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${FILE_ID}?uploadType=media`, {
+  const res = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media`, {
     method: "PATCH",
     headers: {
       Authorization: `Bearer ${accessToken}`,
