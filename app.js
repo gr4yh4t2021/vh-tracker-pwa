@@ -196,10 +196,10 @@ function evaluateItem(item, vehicleMileage) {
     /check|inspect/i.test(item.schedule_group || "");
 
   let groupKey = "ok";
-  if (statusClass === "due" || statusClass === "soon") {
-    groupKey = "attention";
-  } else if (isRoutineCheck) {
+  if (isRoutineCheck) {
     groupKey = "checks";
+  } else if (statusClass === "due" || statusClass === "soon") {
+    groupKey = "attention";
   }
 
   return { item, last, statusClass, statusLabel, detail, groupKey };
