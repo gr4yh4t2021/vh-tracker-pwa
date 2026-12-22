@@ -3,77 +3,248 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0f172a" />
   <title>Vehicle Maintenance Tracker</title>
-  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
-    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8; --ok: #22c55e; --warn: #f59e0b; --due: #ef4444; --border: #334155; }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; max-width: 960px; margin-inline: auto; }
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 16px; }
-    h1 { font-size: 1.25rem; margin: 0; }
-    button, select, input { background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 8px 12px; border-radius: 6px; font-size: 0.95rem; }
-    button { cursor: pointer; font-weight: 600; }
-    button.primary { background: var(--accent); color: #0f172a; border: none; }
+    :root {
+      color-scheme: dark;
+      --bg: #0b1120;
+      --card: #151e31;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --due: #7f1d1d;
+      --due-text: #fca5a5;
+      --soon: #78350f;
+      --soon-text: #fcd34d;
+      --ok: #064e3b;
+      --ok-text: #6ee7b7;
+      --none: #334155;
+      --none-text: #cbd5e1;
+      --danger: #991b1b;
+      --danger-text: #fecaca;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 1.25rem; }
+    #status { font-size: 0.875rem; color: var(--accent); margin-top: 2px; }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    button, select, input {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+    }
+    button { cursor: pointer; font-weight: 500; }
+    button:hover:not(:disabled) { background: #273549; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-bottom: 12px; }
-    .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; }
-    .badge.due { background: rgba(239,68,68,0.2); color: var(--due); }
-    .badge.soon { background: rgba(245,158,11,0.2); color: var(--warn); }
-    .badge.ok { background: rgba(34,197,94,0.2); color: var(--ok); }
-    .badge.none { background: rgba(148,163,184,0.2); color: var(--muted); }
-    .muted { color: var(--muted); font-size: 0.85rem; }
-    dialog { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 20px; width: min(440px, 92vw); }
-    dialog::backdrop { background: rgba(0,0,0,0.65); }
-    form { display: grid; gap: 12px; }
-    label { display: grid; gap: 4px; font-size: 0.9rem; }
-    #status { font-size: 0.85rem; color: var(--accent); }
+    button.primary {
+      background: var(--accent);
+      color: #0b1120;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    button.primary:hover:not(:disabled) { filter: brightness(1.08); }
+    button.small { padding: 4px 8px; font-size: 0.8rem; }
+    button.danger { background: var(--danger); color: var(--danger-text); border-color: #b91c1c; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    #searchInput {
+      flex: 1 1 220px;
+      min-width: 180px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    #vehicleInfo {
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .group {
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      background: rgba(21, 30, 49, 0.5);
+    }
+    .group > summary {
+      cursor: pointer;
+      font-weight: 600;
+      list-style: none;
+      padding: 4px 0;
+    }
+    .group > summary::-webkit-details-marker { display: none; }
+    .group > summary::before {
+      content: "▸ ";
+      color: var(--muted);
+    }
+    .group[open] > summary::before {
+      content: "▾ ";
+    }
+    .group-count {
+      opacity: 0.75;
+      font-weight: 400;
+      margin-left: 6px;
+    }
+    .group-body {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .history {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .history > summary {
+      cursor: pointer;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .history-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.83rem;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: rgba(11, 17, 32, 0.55);
+    }
+    .history-actions { display: flex; gap: 6px; }
+    .muted { font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
+    .error-text {
+      display: none;
+      color: var(--due-text);
+      font-size: 0.84rem;
+      margin-bottom: 10px;
+    }
+    .badge {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+    .badge.due { background: var(--due); color: var(--due-text); }
+    .badge.soon { background: var(--soon); color: var(--soon-text); }
+    .badge.ok { background: var(--ok); color: var(--ok-text); }
+    .badge.none { background: var(--none); color: var(--none-text); }
+    dialog {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      width: min(420px, 92vw);
+    }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
+    .form-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+    .form-field label { font-size: 0.85rem; color: var(--muted); }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
   </style>
 </head>
 <body>
   <header>
     <div>
       <h1>Vehicle Maintenance Tracker</h1>
-      <div id="status">Sign in with Google to load Drive data</div>
+      <div id="status">Sign in to sync with Google Drive.</div>
     </div>
-    <div style="display:flex; gap:8px;">
+    <div class="header-actions">
       <button id="btnSignin" class="primary">Sign in with Google</button>
+      <button id="btnUndo" disabled>Undo</button>
       <button id="btnReload" disabled>Reload</button>
     </div>
   </header>
 
-  <div id="app" style="display:none;">
+  <main id="app" style="display:none;">
     <div class="toolbar">
-      <select id="vehicleSelect"></select>
-      <label style="display:flex; align-items:center; gap:6px;">
-        Odometer:
-        <input id="odometerInput" type="number" style="width:120px;" />
-      </label>
+      <select id="vehicleSelect" aria-label="Select vehicle"></select>
+      <label for="odometerInput" class="muted">Odometer:</label>
+      <input id="odometerInput" type="number" inputmode="numeric" style="width: 120px;" />
       <button id="btnUpdateOdo">Update Odometer</button>
-      <select id="filterSelect">
+      <select id="filterSelect" aria-label="Filter items">
         <option value="all">All Items</option>
-        <option value="due">Overdue & Due Soon</option>
+        <option value="due">Overdue / Due Soon</option>
         <option value="logged">Has History</option>
       </select>
+      <input id="searchInput" type="search" placeholder="Search items (e.g. check, coolant)..." aria-label="Search maintenance items" />
     </div>
 
-    <div id="vehicleInfo" class="card muted"></div>
+    <div id="vehicleInfo" class="card"></div>
     <div id="itemsList"></div>
-  </div>
+  </main>
 
   <dialog id="logDialog">
-    <form id="logForm" method="dialog">
-      <h3 id="logTitle" style="margin:0;">Log Service</h3>
+    <form id="logForm">
+      <h2 id="logTitle" style="margin-top:0; font-size:1.1rem;">Log Service</h2>
+      <input type="hidden" id="logEventId" />
       <input type="hidden" id="logItemId" />
-      <label>Date <input type="date" id="logDate" required /></label>
-      <label>Mileage <input type="number" id="logMileage" required /></label>
-      <label>Notes <input type="text" id="logNotes" placeholder="Optional notes" /></label>
-      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:8px;">
+      <div class="form-field">
+        <label for="logDate">Date</label>
+        <input id="logDate" type="date" required />
+      </div>
+      <div class="form-field">
+        <label for="logMileage">Mileage</label>
+        <input id="logMileage" type="number" inputmode="numeric" required />
+      </div>
+      <div class="form-field">
+        <label for="logNotes">Notes</label>
+        <input id="logNotes" type="text" placeholder="Optional notes..." />
+      </div>
+      <div id="logError" class="error-text"></div>
+      <div class="dialog-actions">
         <button type="button" id="btnCancelLog">Cancel</button>
-        <button type="submit" class="primary">Save to Drive</button>
+        <button type="submit" class="primary">Save Log</button>
       </div>
     </form>
   </dialog>
