@@ -212,6 +212,7 @@
       <label for="odometerInput" class="muted">Odometer:</label>
       <input id="odometerInput" type="number" inputmode="numeric" style="width: 120px;" />
       <button id="btnUpdateOdo">Update Odometer</button>
+      <button id="btnAddItem">+ Add Item</button>
       <select id="filterSelect" aria-label="Filter items">
         <option value="all">All Items</option>
         <option value="due">Overdue / Due Soon</option>
@@ -245,6 +246,35 @@
       <div class="dialog-actions">
         <button type="button" id="btnCancelLog">Cancel</button>
         <button type="submit" class="primary">Save Log</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="itemDialog">
+    <form id="itemForm">
+      <h2 style="margin-top:0; font-size:1.1rem;">Add Maintenance Item</h2>
+      <div class="form-field">
+        <label for="itemName">Item Name</label>
+        <input id="itemName" type="text" required placeholder="e.g. Front tie rod check" />
+      </div>
+      <div class="form-field">
+        <label for="itemIntervalMiles">Interval (miles, optional)</label>
+        <input id="itemIntervalMiles" type="number" inputmode="numeric" min="1" placeholder="e.g. 5000" />
+      </div>
+      <div class="form-field">
+        <label for="itemScheduleGroup">Schedule Group / Note (optional)</label>
+        <input id="itemScheduleGroup" type="text" placeholder="e.g. Inspection, Fluid Check" />
+      </div>
+      <div class="form-field">
+        <label style="flex-direction: row; align-items: center; gap: 8px; color: var(--text);">
+          <input id="itemRoutineCheck" type="checkbox" style="width: auto;" />
+          Routine check (groups under Routine Checks)
+        </label>
+      </div>
+      <div id="itemError" class="error-text"></div>
+      <div class="dialog-actions">
+        <button type="button" id="btnCancelItem">Cancel</button>
+        <button type="submit" class="primary">Add Item</button>
       </div>
     </form>
   </dialog>

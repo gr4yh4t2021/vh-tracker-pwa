@@ -238,6 +238,7 @@ function evaluateItem(item, vehicleMileage) {
   }
 
   const isRoutineCheck =
+    Boolean(item.routine_check) ||
     (item.interval_miles != null && item.interval_miles <= 500) ||
     /check|inspect/i.test(item.schedule_group || "");
 
@@ -501,6 +502,77 @@ document.getElementById("logForm").onsubmit = async (e) => {
   }
 
   dialog.close();
+  if (await saveToDrive()) {
+    render();
+  } else {
+    db = undoStack.pop();
+    syncUndoButton();
+  }
+};
+
+
+const itemDialog = document.getElementById("itemDialog");
+const itemErrorEl = document.getElementById("itemError");
+
+function setItemError(msg) {
+  if (!itemErrorEl) return;
+  itemErrorEl.textContent = msg || "";
+  itemErrorEl.style.display = msg ? "block" : "none";
+}
+
+const btnAddItem = document.getElementById("btnAddItem");
+if (btnAddItem) {
+  btnAddItem.onclick = () => {
+    if (!currentVehicleId || !db) return;
+    document.getElementById("itemName").value = "";
+    document.getElementById("itemIntervalMiles").value = "";
+    document.getElementById("itemScheduleGroup").value = "";
+    document.getElementById("itemRoutineCheck").checked = false;
+    setItemError("");
+    itemDialog.showModal();
+  };
+}
+
+document.getElementById("btnCancelItem").onclick = () => itemDialog.close();
+
+document.getElementById("itemForm").onsubmit = async (e) => {
+  e.preventDefault();
+  if (!currentVehicleId || !db) return;
+
+  const name = document.getElementById("itemName").value.trim();
+  const intervalRaw = document.getElementById("itemIntervalMiles").value.trim();
+  const scheduleGroup = document.getElementById("itemScheduleGroup").value.trim();
+  const routineCheck = document.getElementById("itemRoutineCheck").checked;
+
+  if (!name) {
+    setItemError("Enter a maintenance item name.");
+    return;
+  }
+
+  let intervalMiles = null;
+  if (intervalRaw !== "") {
+    intervalMiles = parseInt(intervalRaw, 10);
+    if (isNaN(intervalMiles) || intervalMiles <= 0) {
+      setItemError("Interval miles must be a positive number.");
+      return;
+    }
+  }
+
+  if (!Array.isArray(db.items)) db.items = [];
+
+  const newItem = {
+    id: `${currentVehicleId}-i-${Date.now()}`,
+    vehicle_id: currentVehicleId,
+    name,
+    interval_miles: intervalMiles,
+    schedule_group: scheduleGroup || (routineCheck ? "Routine Check" : ""),
+    routine_check: routineCheck
+  };
+
+  pushUndoSnapshot();
+  db.items.push(newItem);
+  itemDialog.close();
+
   if (await saveToDrive()) {
     render();
   } else {
