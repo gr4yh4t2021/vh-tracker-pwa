@@ -513,6 +513,8 @@ document.getElementById("logForm").onsubmit = async (e) => {
 
 const itemDialog = document.getElementById("itemDialog");
 const itemErrorEl = document.getElementById("itemError");
+const itemLogDateInput = document.getElementById("itemLogDate");
+const itemLogMileageInput = document.getElementById("itemLogMileage");
 
 function setItemError(msg) {
   if (!itemErrorEl) return;
@@ -524,10 +526,22 @@ const btnAddItem = document.getElementById("btnAddItem");
 if (btnAddItem) {
   btnAddItem.onclick = () => {
     if (!currentVehicleId || !db) return;
+    const v = db.vehicles.find(x => x.id === currentVehicleId);
+    const cap = v && v.current_mileage != null ? Number(v.current_mileage) : null;
+
     document.getElementById("itemName").value = "";
     document.getElementById("itemIntervalMiles").value = "";
     document.getElementById("itemScheduleGroup").value = "";
     document.getElementById("itemRoutineCheck").checked = false;
+    itemLogDateInput.value = "";
+    itemLogMileageInput.value = "";
+
+    if (cap != null && !isNaN(cap)) {
+      itemLogMileageInput.max = String(cap);
+    } else {
+      itemLogMileageInput.removeAttribute("max");
+    }
+
     setItemError("");
     itemDialog.showModal();
   };
@@ -543,6 +557,8 @@ document.getElementById("itemForm").onsubmit = async (e) => {
   const intervalRaw = document.getElementById("itemIntervalMiles").value.trim();
   const scheduleGroup = document.getElementById("itemScheduleGroup").value.trim();
   const routineCheck = document.getElementById("itemRoutineCheck").checked;
+  const logDate = itemLogDateInput.value.trim();
+  const logMileageRaw = itemLogMileageInput.value.trim();
 
   if (!name) {
     setItemError("Enter a maintenance item name.");
@@ -553,15 +569,37 @@ document.getElementById("itemForm").onsubmit = async (e) => {
   if (intervalRaw !== "") {
     intervalMiles = parseInt(intervalRaw, 10);
     if (isNaN(intervalMiles) || intervalMiles <= 0) {
-      setItemError("Interval miles must be a positive number.");
+      setItemError("Replacement interval miles must be a positive number.");
+      return;
+    }
+  }
+
+  const hasInitialLog = logDate !== "" || logMileageRaw !== "";
+  let logMileage = null;
+  if (hasInitialLog) {
+    if (logMileageRaw === "") {
+      setItemError("Enter a Mileage for the first service log (or clear the Date).");
+      return;
+    }
+    logMileage = parseInt(logMileageRaw, 10);
+    if (isNaN(logMileage) || logMileage < 0) {
+      setItemError("Enter a valid non-negative odometer reading for the first service log.");
+      return;
+    }
+    const v = db.vehicles.find(x => x.id === currentVehicleId);
+    const maxMileage = v && v.current_mileage != null ? Number(v.current_mileage) : null;
+    if (maxMileage != null && !isNaN(maxMileage) && logMileage > maxMileage) {
+      setItemError(`Service odometer (${logMileage.toLocaleString()} mi) cannot exceed current odometer (${maxMileage.toLocaleString()} mi).`);
       return;
     }
   }
 
   if (!Array.isArray(db.items)) db.items = [];
+  if (!Array.isArray(db.events)) db.events = [];
 
+  const now = Date.now();
   const newItem = {
-    id: `${currentVehicleId}-i-${Date.now()}`,
+    id: `${currentVehicleId}-i-${now}`,
     vehicle_id: currentVehicleId,
     name,
     interval_miles: intervalMiles,
@@ -571,6 +609,22 @@ document.getElementById("itemForm").onsubmit = async (e) => {
 
   pushUndoSnapshot();
   db.items.push(newItem);
+
+  if (hasInitialLog) {
+    const finalDate = logDate || new Date().toISOString().slice(0, 10);
+    db.events.push({
+      id: `${currentVehicleId}-e-${now + 1}`,
+      vehicle_id: currentVehicleId,
+      item_id: newItem.id,
+      item_name: newItem.name,
+      date: finalDate,
+      mileage: logMileage,
+      recommended_work: false,
+      notes: "",
+      raw: `${finalDate}, ${logMileage}`
+    });
+  }
+
   itemDialog.close();
 
   if (await saveToDrive()) {

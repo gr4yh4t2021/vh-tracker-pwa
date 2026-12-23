@@ -258,7 +258,7 @@
         <input id="itemName" type="text" required placeholder="e.g. Front tie rod check" />
       </div>
       <div class="form-field">
-        <label for="itemIntervalMiles">Interval (miles, optional)</label>
+        <label for="itemIntervalMiles">Replacement Interval (miles, optional)</label>
         <input id="itemIntervalMiles" type="number" inputmode="numeric" min="1" placeholder="e.g. 5000" />
       </div>
       <div class="form-field">
@@ -270,6 +270,17 @@
           <input id="itemRoutineCheck" type="checkbox" style="width: auto;" />
           Routine check (groups under Routine Checks)
         </label>
+      </div>
+      <div style="margin: 12px 0 8px; padding-top: 10px; border-top: 1px solid rgba(148, 163, 184, 0.2); font-size: 0.85rem; color: var(--muted);">
+        First Service Log (optional)
+      </div>
+      <div class="form-field">
+        <label for="itemLogDate">Date</label>
+        <input id="itemLogDate" type="date" />
+      </div>
+      <div class="form-field">
+        <label for="itemLogMileage">Mileage</label>
+        <input id="itemLogMileage" type="number" inputmode="numeric" min="0" placeholder="Leave blank to skip initial log" />
       </div>
       <div id="itemError" class="error-text"></div>
       <div class="dialog-actions">
