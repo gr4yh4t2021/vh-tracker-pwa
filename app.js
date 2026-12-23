@@ -243,13 +243,29 @@ function evaluateItem(item, vehicleMileage) {
     /check|inspect/i.test(item.schedule_group || "");
 
   let groupKey = "ok";
-  if (isRoutineCheck) {
+  if (item.archived) {
+    groupKey = "archived";
+  } else if (isRoutineCheck) {
     groupKey = "checks";
   } else if (statusClass === "due" || statusClass === "soon") {
     groupKey = "attention";
   }
 
   return { item, evs, last, statusClass, statusLabel, detail, groupKey };
+}
+
+async function toggleArchiveItem(itemId, archive) {
+  const item = db.items.find(i => i.id === itemId);
+  if (!item) return;
+
+  pushUndoSnapshot();
+  item.archived = archive;
+  if (await saveToDrive()) {
+    render();
+  } else {
+    db = undoStack.pop();
+    syncUndoButton();
+  }
 }
 
 function buildItemCard(entry, currentVehicle) {
@@ -260,14 +276,41 @@ function buildItemCard(entry, currentVehicle) {
 
   const topRow = document.createElement("div");
   topRow.className = "row";
-  topRow.innerHTML = `
-    <div>
-      <div><strong>${item.name}</strong> <span class="badge ${statusClass}">${statusLabel}</span></div>
-      <div class="muted">${detail}</div>
-    </div>
-    <button data-item="${item.id}">Log Service</button>
-  `;
-  topRow.querySelector("button").onclick = () => openLogModal(item, currentVehicle);
+
+  const leftCol = document.createElement("div");
+  const titleLine = document.createElement("div");
+  titleLine.className = "item-title-line";
+
+  const nameEl = document.createElement("strong");
+  nameEl.textContent = item.name;
+  titleLine.appendChild(nameEl);
+
+  const badgeEl = document.createElement("span");
+  badgeEl.className = `badge ${statusClass}`;
+  badgeEl.textContent = statusLabel;
+  titleLine.appendChild(badgeEl);
+
+  const archiveBtn = document.createElement("button");
+  archiveBtn.type = "button";
+  archiveBtn.className = "small archive-btn";
+  archiveBtn.textContent = item.archived ? "Restore" : "Archive";
+  archiveBtn.onclick = () => toggleArchiveItem(item.id, !item.archived);
+  titleLine.appendChild(archiveBtn);
+
+  const detailEl = document.createElement("div");
+  detailEl.className = "muted";
+  detailEl.textContent = detail;
+
+  leftCol.appendChild(titleLine);
+  leftCol.appendChild(detailEl);
+
+  const logBtn = document.createElement("button");
+  logBtn.setAttribute("data-item", item.id);
+  logBtn.textContent = "Log Service";
+  logBtn.onclick = () => openLogModal(item, currentVehicle);
+
+  topRow.appendChild(leftCol);
+  topRow.appendChild(logBtn);
   card.appendChild(topRow);
 
   if (evs.length > 0) {
@@ -368,7 +411,8 @@ function render() {
   const groups = {
     attention: evaluated.filter(e => e.groupKey === "attention"),
     checks: evaluated.filter(e => e.groupKey === "checks"),
-    ok: evaluated.filter(e => e.groupKey === "ok")
+    ok: evaluated.filter(e => e.groupKey === "ok"),
+    archived: evaluated.filter(e => e.groupKey === "archived")
   };
 
   const listEl = document.getElementById("itemsList");
@@ -388,6 +432,9 @@ function render() {
   }
   if (groups.ok.length) {
     listEl.appendChild(buildGroupSection("Up to Date / History", groups.ok, v, hasQueryOrFilter));
+  }
+  if (groups.archived.length) {
+    listEl.appendChild(buildGroupSection("Archived", groups.archived, v, hasQueryOrFilter));
   }
 }
 
@@ -604,7 +651,8 @@ document.getElementById("itemForm").onsubmit = async (e) => {
     name,
     interval_miles: intervalMiles,
     schedule_group: scheduleGroup || (routineCheck ? "Routine Check" : ""),
-    routine_check: routineCheck
+    routine_check: routineCheck,
+    archived: false
   };
 
   pushUndoSnapshot();

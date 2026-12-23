@@ -93,6 +93,12 @@
       align-items: center;
       gap: 10px;
     }
+    .item-title-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
     #vehicleInfo {
       margin-bottom: 14px;
       font-size: 0.9rem;
@@ -167,7 +173,6 @@
     }
     .badge {
       display: inline-block;
-      margin-left: 6px;
       padding: 2px 8px;
       border-radius: 999px;
       font-size: 0.72rem;
@@ -179,6 +184,17 @@
     .badge.soon { background: var(--soon); color: var(--soon-text); }
     .badge.ok { background: var(--ok); color: var(--ok-text); }
     .badge.none { background: var(--none); color: var(--none-text); }
+    .archive-btn {
+      padding: 2px 8px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      border-color: rgba(148, 163, 184, 0.35);
+      background: transparent;
+    }
+    .archive-btn:hover:not(:disabled) {
+      color: var(--text);
+      background: #273549;
+    }
     dialog {
       background: var(--card);
       color: var(--text);
