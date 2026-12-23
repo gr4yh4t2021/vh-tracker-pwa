@@ -181,7 +181,6 @@ function populateVehicles() {
   sel.onchange = () => { currentVehicleId = sel.value; render(); };
 }
 
-document.getElementById("filterSelect").onchange = () => render();
 const searchInput = document.getElementById("searchInput");
 if (searchInput) {
   searchInput.oninput = () => render();
@@ -201,8 +200,6 @@ document.getElementById("btnUpdateOdo").onclick = async () => {
   }
 };
 
-const URGENCY_RANK = { due: 0, soon: 1, ok: 2, none: 3 };
-
 function evaluateItem(item, vehicleMileage) {
   const evs = db.events
     .filter(e => e.item_id === item.id)
@@ -211,6 +208,7 @@ function evaluateItem(item, vehicleMileage) {
 
   let statusClass = "none";
   let statusLabel = "No Log";
+  let remainingMiles = null;
   let detail = item.interval_miles
     ? `Every ${item.interval_miles.toLocaleString()} mi`
     : (item.interval_note || item.schedule_group || "");
@@ -221,6 +219,7 @@ function evaluateItem(item, vehicleMileage) {
     if (item.interval_miles && last.mileage != null && vehicleMileage != null) {
       const nextDue = last.mileage + item.interval_miles;
       const remaining = nextDue - vehicleMileage;
+      remainingMiles = remaining;
       if (remaining <= 0) {
         statusClass = "due";
         statusLabel = `Overdue by ${Math.abs(remaining).toLocaleString()} mi`;
@@ -237,21 +236,29 @@ function evaluateItem(item, vehicleMileage) {
     }
   }
 
-  const isRoutineCheck =
-    Boolean(item.routine_check) ||
-    (item.interval_miles != null && item.interval_miles <= 500) ||
-    /check|inspect/i.test(item.schedule_group || "");
+  return { item, evs, last, statusClass, statusLabel, remainingMiles, detail };
+}
 
-  let groupKey = "ok";
-  if (item.archived) {
-    groupKey = "archived";
-  } else if (isRoutineCheck) {
-    groupKey = "checks";
-  } else if (statusClass === "due" || statusClass === "soon") {
-    groupKey = "attention";
+function sortByStatusMileage(a, b) {
+  const aHasRemaining = a.remainingMiles !== null;
+  const bHasRemaining = b.remainingMiles !== null;
+
+  if (aHasRemaining && bHasRemaining) {
+    if (a.remainingMiles !== b.remainingMiles) {
+      return a.remainingMiles - b.remainingMiles;
+    }
+    return a.item.name.localeCompare(b.item.name);
+  }
+  if (aHasRemaining !== bHasRemaining) {
+    return aHasRemaining ? -1 : 1;
   }
 
-  return { item, evs, last, statusClass, statusLabel, detail, groupKey };
+  // Neither has numeric remaining mileage: Logged first, then No Log, each alphabetical
+  const rank = (e) => (e.statusLabel === "Logged" ? 0 : 1);
+  if (rank(a) !== rank(b)) {
+    return rank(a) - rank(b);
+  }
+  return a.item.name.localeCompare(b.item.name);
 }
 
 async function toggleArchiveItem(itemId, archive) {
@@ -388,32 +395,26 @@ function render() {
   document.getElementById("vehicleInfo").textContent =
     `VIN: ${v.vin || "N/A"} | Current Mileage: ${(v.current_mileage || 0).toLocaleString()} mi`;
 
-  const filter = document.getElementById("filterSelect").value;
   const query = (searchInput ? searchInput.value : "").trim().toLowerCase();
   const items = db.items.filter(i => i.vehicle_id === currentVehicleId);
 
   const evaluated = items
     .map(item => evaluateItem(item, v.current_mileage))
-    .filter(({ item, last, statusClass, detail }) => {
-      if (filter === "due" && statusClass !== "due" && statusClass !== "soon") return false;
-      if (filter === "logged" && !last) return false;
+    .filter(({ item, detail }) => {
       if (query) {
         const haystack = `${item.name} ${detail} ${item.schedule_group || ""}`.toLowerCase();
         if (!haystack.includes(query)) return false;
       }
       return true;
-    })
-    .sort((a, b) =>
-      (URGENCY_RANK[a.statusClass] - URGENCY_RANK[b.statusClass]) ||
-      a.item.name.localeCompare(b.item.name)
-    );
+    });
 
-  const groups = {
-    attention: evaluated.filter(e => e.groupKey === "attention"),
-    checks: evaluated.filter(e => e.groupKey === "checks"),
-    ok: evaluated.filter(e => e.groupKey === "ok"),
-    archived: evaluated.filter(e => e.groupKey === "archived")
-  };
+  const active = evaluated
+    .filter(e => !e.item.archived)
+    .sort(sortByStatusMileage);
+
+  const archived = evaluated
+    .filter(e => Boolean(e.item.archived))
+    .sort((a, b) => a.item.name.localeCompare(b.item.name));
 
   const listEl = document.getElementById("itemsList");
   listEl.innerHTML = "";
@@ -423,18 +424,17 @@ function render() {
     return;
   }
 
-  const hasQueryOrFilter = Boolean(query) || filter !== "all";
-  if (groups.attention.length) {
-    listEl.appendChild(buildGroupSection("Needs Attention", groups.attention, v, true));
+  if (active.length) {
+    const activeWrap = document.createElement("div");
+    activeWrap.className = "active-list";
+    for (const entry of active) {
+      activeWrap.appendChild(buildItemCard(entry, v));
+    }
+    listEl.appendChild(activeWrap);
   }
-  if (groups.checks.length) {
-    listEl.appendChild(buildGroupSection("Routine Checks", groups.checks, v, hasQueryOrFilter));
-  }
-  if (groups.ok.length) {
-    listEl.appendChild(buildGroupSection("Up to Date / History", groups.ok, v, hasQueryOrFilter));
-  }
-  if (groups.archived.length) {
-    listEl.appendChild(buildGroupSection("Archived", groups.archived, v, hasQueryOrFilter));
+
+  if (archived.length) {
+    listEl.appendChild(buildGroupSection("Archived", archived, v, Boolean(query)));
   }
 }
 

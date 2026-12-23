@@ -86,6 +86,12 @@
       border-radius: 8px;
       padding: 12px;
     }
+    .active-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
     .row {
       display: flex;
       flex-wrap: wrap;
@@ -229,11 +235,6 @@
       <input id="odometerInput" type="number" inputmode="numeric" style="width: 120px;" />
       <button id="btnUpdateOdo">Update Odometer</button>
       <button id="btnAddItem">+ Add Item</button>
-      <select id="filterSelect" aria-label="Filter items">
-        <option value="all">All Items</option>
-        <option value="due">Overdue / Due Soon</option>
-        <option value="logged">Has History</option>
-      </select>
       <input id="searchInput" type="search" placeholder="Search items (e.g. check, coolant)..." aria-label="Search maintenance items" />
     </div>
 
